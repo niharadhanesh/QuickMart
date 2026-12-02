@@ -1,7 +1,9 @@
+
 from django.contrib import messages
-from django.contrib.auth import login, authenticate
+from django.contrib.auth import login
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import render, redirect
+from django.urls import reverse, NoReverseMatch
 
 from .forms import SignUpForm
 
@@ -9,7 +11,10 @@ from .forms import SignUpForm
 # Redirect user based on role
 def redirect_user(user):
     if user.is_superuser or user.is_staff:
-        return redirect('admin_dashboard')
+        try:
+            return redirect('admin_dashboard')
+        except NoReverseMatch:
+            return redirect('home')
 
     return redirect('home')
 
@@ -26,17 +31,27 @@ def login_view(request):
             user = form.get_user()
             login(request, user)
 
-            messages.success(request, f'Welcome back, {user.username}!')
+            messages.success(
+                request,
+                f'Welcome back, {user.username}!'
+            )
 
             return redirect_user(user)
 
         else:
-            messages.error(request, 'Invalid username or password.')
+            messages.error(
+                request,
+                'Invalid username or password.'
+            )
 
     else:
-        form = AuthenticationForm()
+        form = AuthenticationForm(request)
 
-    return render(request, 'registration/login.html', {'form': form})
+    return render(
+        request,
+        'registration/login.html',
+        {'form': form}
+    )
 
 
 # Signup view
@@ -51,11 +66,18 @@ def signup(request):
             user = form.save()
             login(request, user)
 
-            messages.success(request, f'Welcome to QuickMart, {user.username}!')
+            messages.success(
+                request,
+                f'Welcome to QuickMart, {user.username}!'
+            )
 
             return redirect('home')
 
     else:
         form = SignUpForm()
 
-    return render(request, 'registration/signup.html', {'form': form})
+    return render(
+        request,
+        'registration/signup.html',
+        {'form': form}
+    )
